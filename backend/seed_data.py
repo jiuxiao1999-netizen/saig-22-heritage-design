@@ -59,9 +59,13 @@ def identify(name, key, note):
     for preset in PRESETS.values():
         if key == preset["theme_key"] or name == preset["theme_name"]:
             return preset
+    combined = name + note
+    is_tower = any(c in combined for c in ("塔", "楼"))
     features = [
         label
         for terms, label in [
+            ("八角红砖塔", "八角红砖塔身"),
+            ("穹顶檐口尖顶", "檐口穹顶"),
             ("江河湖水码头港渡", "水岸波纹"),
             ("树梧桐林叶绿", "梧桐剪影"),
             ("茶", "茶砖花饰"),
@@ -70,16 +74,17 @@ def identify(name, key, note):
             ("砖墙里巷", "砖墙里分"),
             ("灯夜", "街灯夜色"),
         ]
-        if any(c in name + note for c in terms)
+        if any(c in combined for c in terms)
     ]
+    base_label = "塔楼意象" if is_tower else "街屋连廊"
     return theme(
         "custom",
         name,
         "汉口街景意象",
-        " · ".join(["街屋连廊", *features[:3]]) if features else "红砖街屋 · 拱窗连廊 · 铁艺阳台",
+        " · ".join([base_label, *features[:3]]) if features else "红砖街屋 · 拱窗连廊 · 铁艺阳台",
         "terracotta",
         "用户输入主题与风貌描述",
-        "HANKOW STREETS",
+        "HANKOW LANDMARK" if is_tower else "HANKOW STREETS",
     )
 
 
@@ -92,7 +97,7 @@ def materials(t):
         False,
         t["subtitle"]
         + "。"
-        + ("街景意象，非实测复原。" if t["theme_key"] == "custom" else "保留标志性比例和构件。"),
+        + ("规则初筛通过 · 自定义意象非实测复原，商用前原貌待人工核验。" if t["theme_key"] == "custom" else "保留标志性比例和构件。"),
     )
     yield (
         "街巷装饰母纹",

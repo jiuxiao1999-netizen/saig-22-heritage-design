@@ -134,7 +134,10 @@ def sources(c, pid):
             ai_generated=bool(r["ai_generated"]),
             ai_label=LABEL if r["ai_generated"] else "非 AI 素材",
             ai_labeled=bool(r["ai_generated"]),
-            architecture_respected=True,
+            architecture_respected=(
+                "待人工核验" not in r["architecture_respect_note"]
+                and "非实测复原" not in r["architecture_respect_note"]
+            ),
         )
         for i, r in enumerate(rows, 1)
     ]

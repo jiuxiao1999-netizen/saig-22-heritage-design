@@ -252,6 +252,36 @@ class Plate:
             b += rect(46 - j * 9, 478 + 6 * j, 708 + 18 * j, 6, p, i, 1.5)
         return b + ref("lamp", 23, 487, 0.9) + ref("lamp", 777, 487, 0.9)
 
+    def watertower(self):
+        i, r, g, t, p, m = self.ink, self.red, self.gold, self.green, self.paper, self.mid
+        # Octagonal red-brick historic Hankow Water Tower (1909) elevation with flanking courtyard walls.
+        b = rect(148, 396, 504, 88, "url(#brick)", i, 2.5)
+        b += self.cornice(142, 392, 516)
+        b += repeat(ref("window", 196, 424, 0.44), 2, 58) + repeat(ref("window", 546, 424, 0.44), 2, 58)
+        # Main octagonal shaft (3 visible facets: left shadow, center front, right facet)
+        b += rect(296, 138, 208, 346, "url(#brick)", i, 3)
+        b += rect(296, 138, 42, 346, "url(#hatch)" if self.line else m, i, 2)
+        b += rect(462, 138, 42, 346, "url(#hatch)" if self.line else m, i, 2)
+        # Stepped horizontal belt courses & projecting eaves across 4 tiers
+        for y in (138, 212, 286, 360):
+            b += self.cornice(284, y, 232)
+        # Arched windows on center and angled octagonal facets
+        for y in (162, 236, 310):
+            b += ref("window", 400, y, 0.56)
+            b += ref("window", 317, y + 4, 0.34) + ref("window", 483, y + 4, 0.34)
+        # Ground arched portal
+        b += path("M362 484V418A38 38 0 0 1 438 418V484Z", i, p, 2.5)
+        b += path("M370 484V420A30 30 0 0 1 430 420V484Z", t if not self.line else "url(#hatch)", p, 2)
+        # Upper octagonal gallery & domed turret spire
+        b += rect(316, 92, 168, 46, m if not self.line else p, i, 2.6)
+        b += repeat(ref("window", 346, 102, 0.32), 4, 36)
+        b += self.cornice(304, 88, 192)
+        b += path("M314 88Q332 42 380 34L400 10L420 34Q468 42 486 88Z", "url(#hatch)" if self.line else t, i, 3)
+        b += path("M400 2V88M354 88Q360 50 400 28Q440 50 446 88", NONE, i, 2.4)
+        for j in range(3):
+            b += rect(138 - j * 9, 480 + 5 * j, 524 + 18 * j, 5, p, i, 1.5)
+        return b + ref("lamp", 112, 487, 0.85) + ref("lamp", 688, 487, 0.85)
+
 
 def brocade(colors):
     i, r, g, t, p, _m = colors
@@ -301,6 +331,8 @@ def compose(project, style, width, height, margin):
         architecture = plate.customs()
     elif key == "bagong":
         architecture = plate.corner()
+    elif key == "custom" and any(c in (name + project.get("style_note", "")) for c in ("塔", "楼")):
+        architecture = plate.watertower()
     else:
         architecture = plate.avenue(key == "custom", seed)
     if tile:
