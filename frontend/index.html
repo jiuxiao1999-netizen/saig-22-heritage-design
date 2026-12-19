@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文创工坊 · 墨以老街文创</title>
+<link rel="icon" href="data:,">
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="mast"></header>
+<main>
+<div id="warning" role="alert" hidden></div>
+<div class="workbench">
+<details class="controls sheet" open>
+  <summary><span class="heading"><i data-icon="tools"></i>创作参数</span><span id="summary"></span></summary>
+  <form id="compose">
+    <fieldset><legend>江岸经典老街</legend><div id="streets"></div></fieldset>
+    <p class="note" id="heritage"></p>
+    <label>自定义老街主题
+      <input id="custom" name="theme_name" placeholder="例如咸安坊、平和打包厂" maxlength="40">
+    </label>
+    <fieldset><legend>文创色盘</legend><div id="palettes"></div></fieldset>
+    <label>风貌说明 <small>选填</small>
+      <textarea name="style_note" rows="3" maxlength="200" placeholder="保留红砖肌理，突出连续的拱窗与檐口…"></textarea>
+    </label>
+    <div class="error" role="alert" hidden></div>
+    <button class="primary" id="generate"><i data-icon="spark"></i>生成 3 套文创图案</button>
+    <p class="guard"><i data-icon="shield"></i><span>自有/公有素材 · AI 显式/隐式双标识 · 尊重历史建筑原貌</span></p>
+  </form>
+</details>
+<div class="results">
+  <div class="sectionTitle"><h1 id="projectName">老街文创图案</h1><span id="galleryInfo" class="muted" role="status">正在读取方案…</span></div>
+  <div id="gallery"></div>
+  <section class="sheet proof" id="proof" hidden>
+    <div class="sectionTitle"><h2><i data-icon="crop"></i>印前打样</h2><div id="products"></div></div>
+    <div class="proofGrid">
+      <div>
+        <div class="toolbar">
+          <button type="button" role="switch" aria-checked="true" id="guides">显示辅助线</button>
+          <button id="mockup" type="button" aria-pressed="false">实物效果</button><button type="button" id="zoom"><i data-icon="zoom"></i>放大查看</button>
+        </div>
+        <div class="board"><img id="sample" alt="印前打样图"></div>
+        <div class="legend"><span>含出血边</span><span>成品裁切线</span><span>图文安全区</span></div>
+      </div>
+      <div id="spec"></div>
+    </div>
+    <div id="sourceSummary"></div>
+  </section>
+</div>
+</div>
+<dialog id="viewer"><form method="dialog"><button>关闭大图</button></form><img alt="印刷细节"></dialog>
+</main>
+<script type="module" src="js/studio.js"></script>
+</body>
+</html>

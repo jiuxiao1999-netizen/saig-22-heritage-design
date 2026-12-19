@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>素材来源表 · 墨以老街文创</title>
+<link rel="icon" href="data:,">
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="mast"></header>
+<main>
+<div id="warning" role="alert" hidden></div>
+<div class="sectionTitle"><h1>素材来源表</h1><label class="inline">项目<select id="project" aria-label="切换项目"></select></label></div>
+<section class="sheet ledger">
+  <div class="sectionTitle"><h2 id="total">素材登记</h2><div id="exports"></div></div>
+  <table>
+    <thead><tr><th>编号</th><th>名称</th><th>类别</th><th>来源出处</th><th>许可证</th><th>历史原貌核验</th><th>AI 标识</th></tr></thead>
+    <tbody id="entries"></tbody>
+  </table>
+</section>
+<div class="columns">
+  <section class="sheet">
+    <h2><i data-icon="plus"></i>新增自有/公有素材登记</h2>
+    <form id="register">
+      <label>素材名称<input required name="name" maxlength="70" placeholder="例如拱窗线稿"></label>
+      <label>类别<input required name="category" maxlength="40" placeholder="建筑线描"></label>
+      <label class="full">来源出处<input required name="source_origin" maxlength="240" placeholder="创作者、创作时间或可核实的公有领域出处"></label>
+      <label>许可证类型<select name="license_type"><option value="自有原创">自有原创</option><option value="公有领域 (CC0/PD)">公有领域 (CC0/PD)</option><option value="未授权">第三方 / 未授权</option></select></label>
+      <label>AI 辅助生成<select name="ai_generated"><option value="false">否</option><option value="true">是，已标识</option></select></label>
+      <label class="full">历史原貌核验说明<input name="architecture_respect_note" required maxlength="200" placeholder="说明核验依据与保留的建筑特征"></label>
+      <div class="error full" role="alert" hidden></div>
+      <button class="primary full" disabled>登记素材</button>
+      <span id="saved" role="status" class="full"></span>
+    </form>
+  </section>
+  <section class="sheet"><h2><i data-icon="shield"></i>最新合规审计</h2><p class="muted">全部项目，按时间倒序</p><ol id="audit"></ol></section>
+</div>
+</main>
+<script type="module" src="js/provenance.js"></script>
+</body>
+</html>
