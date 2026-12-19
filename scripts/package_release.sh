@@ -6,7 +6,7 @@ from pathlib import Path
 import re, zipfile
 
 base = Path('deliverables')
-archive = base/'SAIG_22_HeritageDesign_v1.1.0.zip'
+archive = base/'SAIG_22_HeritageDesign_v1.1.1.zip'
 entries = [
     'README.md', 'CHANGELOG.md', 'requirements.txt',
     'backend/ai_image.py', 'tests/conftest.py', 'tests/test_image.py', 'backend/__init__.py', 'backend/config.py', 'backend/db.py',

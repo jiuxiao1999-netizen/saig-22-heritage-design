@@ -1,12 +1,12 @@
 # 墨以 · 老街文创图案设计助手
 
-SAIG #22 · T04 文化创意与内容 · 江岸区墨以文化 · v1.1.0
+SAIG #22 · T04 文化创意与内容 · 江岸区墨以文化 · v1.1.1
 
 选择一条街和一套颜色，比较三个设计方向。选中图案即可预览明信片、帆布袋和冰箱贴，核对出血线和尺寸，下载对应印刷稿。历史方案和素材表保存在本机 SQLite。预置九张精选图，无需联网。实时模式会向配置的图像服务发送主题、风貌说明或选定图案，勿输入敏感信息。
 
 ## 在线生图
 
-服务器通过受保护的环境变量注入 `GEMINI_API_KEY`，设置 `DEMO_FALLBACK=0`。网关地址由 `GEMINI_BASE_URL` 指定，默认使用 `https://gapi.wcy0926lzy.com`。模型由 `GEMINI_IMAGE_MODEL` 指定，默认使用 `gemini-nano-banana-3`。点击生成会并行请求三张，进入实物效果时每个图案与产品组合首次请求一张，缓存保存在项目数据目录。外部请求超时 35 秒，按客户端 IP 每分钟 6 次、全站滚动 24 小时 200 次。失败时保留本地预览。AI 实物效果是模拟照片，印刷文件独立生成，300 DPI 输出包含重采样。
+服务器通过受保护的环境变量注入 `GEMINI_API_KEY`，设置 `DEMO_FALLBACK=0`。网关地址由 `GEMINI_BASE_URL` 指定，默认使用 `https://gapi.wcy0926lzy.com`。模型由 `GEMINI_IMAGE_MODEL` 指定，默认使用 `gemini-nano-banana-3`。点击生成会并行请求三张，进入实物效果时每个图案与产品组合首次请求一张，缓存保存在项目数据目录。外部请求超时 45 秒，网络异常、5xx 或空图时延迟 1.5 秒重试一次，按客户端 IP 每分钟 30 次、全站滚动 24 小时 300 次。失败时保留本地预览。AI 实物效果是模拟照片，印刷文件独立生成，300 DPI 输出包含重采样。
 
 ## 本机启动
 
@@ -62,7 +62,7 @@ node scripts/build_pdf.mjs
 sh scripts/package_release.sh
 ```
 
-默认验收地址为 `http://127.0.0.1:8763`。可用 `E2E_URL` 指定已获准写入的测试站点，例如 `https://craft.wcy0926lzy.com`。验收会在目标库新增项目、素材和拦截审计，使用虚构演示内容。六张基础图默认写入 `deliverables/screenshots/`。打包前确保生成了一页 A4 说明、六张基础截图和三张实物截图。脚本只收明确列出的源码、测试、文档和交付物，扫描个人路径与常见凭据特征，复查 ZIP 清单和校验和。输出为 `deliverables/SAIG_22_HeritageDesign_v1.1.0.zip`。现场讲稿见 `docs/DEMO_SCRIPT_5MIN.md`。
+默认验收地址为 `http://127.0.0.1:8763`。可用 `E2E_URL` 指定已获准写入的测试站点，例如 `https://craft.wcy0926lzy.com`。验收会在目标库新增项目、素材和拦截审计，使用虚构演示内容。六张基础图默认写入 `deliverables/screenshots/`。打包前确保生成了一页 A4 说明、六张基础截图和三张实物截图。脚本只收明确列出的源码、测试、文档和交付物，扫描个人路径与常见凭据特征，复查 ZIP 清单和校验和。输出为 `deliverables/SAIG_22_HeritageDesign_v1.1.1.zip`。现场讲稿见 `docs/DEMO_SCRIPT_5MIN.md`。
 
 ## 素材与 AI 协作
 

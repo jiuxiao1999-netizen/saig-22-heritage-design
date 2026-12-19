@@ -25,7 +25,7 @@ def app_dir(tmp_path, monkeypatch):
 def test_seeds_persistence_and_generation(app_dir):
     with TestClient(create_app()) as c:
         status = c.get(API + "/health").json()
-        assert status["version"] == "1.1.0" and status["db_ready"] and status["project_count"] == 3
+        assert status["version"] == "1.1.1" and status["db_ready"] and status["project_count"] == 3
         presets = c.get(API + "/presets").json()
         assert [p["theme_name"] for p in presets["themes"]] == ["黎黄陂路", "巴公房子", "江汉关"]
         rows = c.get(API + "/projects").json()

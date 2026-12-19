@@ -1,5 +1,6 @@
 """Server-only image generation. Persist request reservations across restarts."""
 import base64
+import logging
 import os
 import sqlite3
 import time
@@ -38,36 +39,54 @@ def reserve(ip):
         c.execute("DELETE FROM calls WHERE t<=?", (now - 86400,))
         total, recent = c.execute("SELECT count(*), count(CASE WHEN ip=? AND t>? THEN 1 END) FROM calls",
                                   (ip, now - 60)).fetchone()
-        if total >= 200 or recent >= 6:
+        if total >= 300 or recent >= 30:
             return False
         c.execute("INSERT INTO calls VALUES(?,?)", (now, ip))
         return True
 
 
 def generate(ip, prompt, reference=None):
-    try:
-        if not ready() or not reserve(ip):
-            return None
-        parts = []
-        if reference:
-            parts.append({"inlineData": {"mimeType": "image/jpeg",
-                                         "data": base64.b64encode(reference).decode()}})
-        parts.append({"text": prompt})
-        headers = {"Content-Type": "application/json"}
-        headers["x-goog-api-key"] = os.environ["GEMINI_API_KEY"]
-        response = httpx.post(f"{BASE}/v1beta/models/{MODEL}:generateContent",
-                              headers=headers, timeout=35, trust_env=False,
-                              json={"contents": [{"role": "user", "parts": parts}],
-                                    "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}})
-        response.raise_for_status()
-        parts = response.json()["candidates"][0]["content"]["parts"]
-        raw = next(p["inlineData"]["data"] for p in parts if "inlineData" in p)
-        with Image.open(BytesIO(base64.b64decode(raw))) as im:
-            if im.width * im.height > 24000000 or min(im.size) < 256:
-                return None
-            return im.convert("RGB")
-    except Exception:
+    if not ready():
         return None
+    for attempt in (1, 2):
+        try:
+            if not reserve(ip):
+                logging.warning("Image quota exhausted on attempt %d", attempt)
+                return None
+            return _request_image(prompt, reference)
+        except Exception as exc:
+            status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+            logging.warning("Image attempt %d failed: %s HTTP=%s", attempt, type(exc).__name__, status)
+            if attempt == 2 or (status and status < 500) or isinstance(exc, sqlite3.Error):
+                return None
+            time.sleep(1.5)
+
+
+def _request_image(prompt, reference):
+    parts = []
+    if reference:
+        parts.append({"inlineData": {"mimeType": "image/jpeg",
+                                     "data": base64.b64encode(reference).decode()}})
+    parts.append({"text": prompt})
+    headers = {"Content-Type": "application/json"}
+    headers["x-goog-api-key"] = os.environ["GEMINI_API_KEY"]
+    response = httpx.post(f"{BASE}/v1beta/models/{MODEL}:generateContent",
+                          headers=headers, timeout=45, trust_env=False,
+                          json={"contents": [{"role": "user", "parts": parts}],
+                                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}})
+    response.raise_for_status()
+    parts = response.json()["candidates"][0]["content"]["parts"]
+    raw = next((p["inlineData"]["data"] for p in parts if p.get("inlineData", {}).get("data")), None)
+    if not raw:
+        raise EmptyImageError()
+    with Image.open(BytesIO(base64.b64decode(raw))) as im:
+        if im.width * im.height > 24000000 or min(im.size) < 256:
+            raise ValueError("invalid dimensions")
+        return im.convert("RGB")
+
+
+class EmptyImageError(ValueError):
+    pass
 
 
 def source(project, style):
@@ -91,8 +110,8 @@ def series(ip, pid, theme, palette):
                 tmp = folder / (code + ".tmp")
                 im.save(tmp, "JPEG", quality=94)
                 tmp.replace(folder / (code + ".jpg"))
-            except OSError:
-                pass
+            except OSError as exc:
+                logging.error("Image save failed %s errno=%s", code, exc.errno)
     if ready():
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(draw, STYLES))

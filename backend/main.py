@@ -112,6 +112,17 @@ def projects():
         return db.projects(c)
 
 
+def client_ip(request):
+    from ipaddress import ip_address
+    for value in (request.headers.get("x-real-ip", ""),
+                  request.headers.get("x-forwarded-for", "").split(",")[-1]):
+        try:
+            return str(ip_address(value.strip()))
+        except ValueError:
+            continue
+    return request.client.host
+
+
 @api.post("/projects/generate", status_code=201)
 def generate(form: Project, request: Request):
     name, note = form.theme_name, form.style_note or ""
@@ -121,11 +132,14 @@ def generate(form: Project, request: Request):
             return blocked(c, None, "generate", reason)
         t = identify(name, form.theme_key, note)
         pid = uuid4().hex
-        ai_image.series(request.client.host, pid, f"{name} {t['subtitle']} {note}", form.palette or t["palette"])
-        if t["theme_key"] in PRESETS and name == t["theme_name"]:
+        if (t["theme_key"] in PRESETS and name == t["theme_name"] and not note
+                and (not form.palette or form.palette == t["palette"])
+                and all((ai_image.PRESETS / f"{t['theme_key']}_{code}.jpg").exists() for code in ai_image.STYLES)):
             folder = data_dir() / pid
             folder.mkdir(exist_ok=True)
             (folder / "fallback").touch()
+        else:
+            ai_image.series(client_ip(request), pid, f"{name} {t['subtitle']} {note}", form.palette or t["palette"])
         db.create(c, t, pid, name, form.palette or t["palette"], note)
         return detail(c, pid)
 
@@ -246,7 +260,7 @@ def render_photo(request: Request, pattern_id: str, key: str):
                     buf = BytesIO()
                     artwork.render(p, style).save(buf, "JPEG", quality=92)
                     reference = buf.getvalue()
-                photo = ai_image.photo(request.client.host, key, reference)
+                photo = ai_image.photo(client_ip(request), key, reference)
                 if photo is None:
                     return {"ready": False}
                 dest.parent.mkdir(exist_ok=True)
