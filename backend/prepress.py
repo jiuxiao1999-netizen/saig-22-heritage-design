@@ -265,3 +265,8 @@ def bundle(project, style, sources):
         for fmt in ("csv", "md", "pdf"):
             z.writestr("sources." + fmt, export(project, sources, fmt))
     return buf.getvalue()
+
+
+def photo_png(image, project):
+    artwork.badge(image, round(image.width * .025))
+    return artwork.png(image, project)

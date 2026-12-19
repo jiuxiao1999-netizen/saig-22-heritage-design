@@ -1,8 +1,8 @@
 import os
 from pathlib import Path
 
-VERSION = "1.0.0"
-LABEL = "AI 辅助生成 · 墨以老街文创"
+VERSION = "1.1.0"
+LABEL = "AI 生成 · 墨以老街文创"
 LICENSES = ("自有原创", "公有领域 (CC0/PD)", "AI辅助生成(已加标识)", "开源协议 (Apache-2.0/MIT/SIL-OFL)")
 PALETTES = {
     # ink, masonry, sunlight, foliage, paper, midtone

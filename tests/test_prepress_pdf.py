@@ -14,7 +14,7 @@ from backend.artwork import badge_box, font
 from backend.main import create_app
 
 EXPECTED = {"postcard": (148, 100, 3, 5), "tote_bag": (320, 360, 5, 15), "magnet": (70, 50, 3, 4)}
-LABEL = "AI 辅助生成 · 墨以老街文创"
+LABEL = "AI 生成 · 墨以老街文创"
 
 
 @pytest.fixture

@@ -1,3 +1,4 @@
+from io import BytesIO
 import os
 import zlib
 from contextlib import asynccontextmanager
@@ -11,8 +12,8 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import artwork, db, prepress, provenance, redline
-from .config import LICENSES, PRODUCTS, VERSION
+from . import ai_image, artwork, db, prepress, provenance, redline
+from .config import LICENSES, PRODUCTS, VERSION, data_dir
 from .seed_data import PRESETS, identify
 
 api = APIRouter(prefix="/api/v1")
@@ -91,6 +92,7 @@ def health():
         count = c.execute("SELECT count(*) FROM projects").fetchone()[0]
     return {
         "status": "ok",
+        "ai_ready": ai_image.ready(),
         "version": VERSION,
         "db_ready": True,
         "project_count": count,
@@ -111,7 +113,7 @@ def projects():
 
 
 @api.post("/projects/generate", status_code=201)
-def generate(form: Project):
+def generate(form: Project, request: Request):
     name, note = form.theme_name, form.style_note or ""
     with db.connection() as c:
         reason = redline.violation((name, note, form.theme_key or ""))
@@ -119,6 +121,11 @@ def generate(form: Project):
             return blocked(c, None, "generate", reason)
         t = identify(name, form.theme_key, note)
         pid = uuid4().hex
+        ai_image.series(request.client.host, pid, f"{name} {t['subtitle']} {note}", form.palette or t["palette"])
+        if t["theme_key"] in PRESETS and name == t["theme_name"]:
+            folder = data_dir() / pid
+            folder.mkdir(exist_ok=True)
+            (folder / "fallback").touch()
         db.create(c, t, pid, name, form.palette or t["palette"], note)
         return detail(c, pid)
 
@@ -180,6 +187,9 @@ def preview(pattern_id: str):
 
 @api.get("/patterns/{pattern_id}/artwork.svg")
 def svg(pattern_id: str):
+    p, style = get_pattern(pattern_id)
+    if ai_image.source(p, style):
+        return Response(artwork.render(p, style, svg=True), media_type="image/svg+xml")
     with db.connection() as c:
         row = c.execute("SELECT plate FROM patterns WHERE pattern_id=?", (pattern_id,)).fetchone()
     if row and row["plate"]:
@@ -189,6 +199,8 @@ def svg(pattern_id: str):
     return Response(data, media_type="image/svg+xml")
 
 
+@api.get("/patterns/{pattern_id}/products/{key}/screen.jpg")
+@api.get("/patterns/{pattern_id}/products/{key}/sample.jpg")
 @api.get("/patterns/{pattern_id}/products/{key}/preview.png")
 @api.get("/patterns/{pattern_id}/products/{key}/mockup.png")
 def proof(request: Request, pattern_id: str, key: str, guides: bool = False):
@@ -196,11 +208,64 @@ def proof(request: Request, pattern_id: str, key: str, guides: bool = False):
     p, style = get_pattern(pattern_id)
     with printing:
         image = artwork.render(p, style, key)
-        if request.url.path.endswith("/mockup.png"):
+        if request.url.path.endswith(("/mockup.png", "/sample.jpg")):
             image = prepress.mockup(image, key)
         elif guides:
             image = prepress.guides(image, spec)
+        if request.url.path.endswith(".jpg"):
+            image.thumbnail((1200, 1100))
+            buf = BytesIO()
+            image.save(buf, "JPEG", quality=91)
+            return Response(buf.getvalue(), media_type="image/jpeg", headers={"Cache-Control":"public, max-age=86400"})
         return Response(artwork.png(image, p), media_type="image/png")
+
+
+@api.get("/patterns/{pattern_id}/thumb.jpg")
+def thumbnail(pattern_id: str):
+    p, style = get_pattern(pattern_id)
+    with printing:
+        im = artwork.render(p, style)
+        im.thumbnail((900, 620))
+        buf = BytesIO()
+        im.save(buf, "JPEG", quality=87)
+        return Response(buf.getvalue(), media_type="image/jpeg", headers={"Cache-Control":"public, max-age=86400"})
+
+
+@api.post("/patterns/{pattern_id}/products/{key}/render")
+def render_photo(request: Request, pattern_id: str, key: str):
+    product(key)
+    p, style = get_pattern(pattern_id)
+    dest = data_dir() / p["project_id"] / f"{style}-{key}.png"
+    with ai_image.locks[hash(dest) % len(ai_image.locks)]:
+        if not dest.exists():
+            try:
+                path = ai_image.source(p, style)
+                if path:
+                    reference = path.read_bytes()
+                else:
+                    buf = BytesIO()
+                    artwork.render(p, style).save(buf, "JPEG", quality=92)
+                    reference = buf.getvalue()
+                photo = ai_image.photo(request.client.host, key, reference)
+                if photo is None:
+                    return {"ready": False}
+                dest.parent.mkdir(exist_ok=True)
+                tmp = dest.with_suffix(".tmp")
+                tmp.write_bytes(prepress.photo_png(photo, p))
+                tmp.replace(dest)
+            except Exception:
+                return {"ready": False}
+    return {"ready": True}
+
+
+@api.get("/patterns/{pattern_id}/products/{key}/photo.png")
+def cached_photo(pattern_id: str, key: str):
+    product(key)
+    p, style = get_pattern(pattern_id)
+    dest = data_dir() / p["project_id"] / f"{style}-{key}.png"
+    if not dest.exists():
+        raise HTTPException(404)
+    return FileResponse(dest, media_type="image/png")
 
 
 @api.get("/patterns/{pattern_id}/products/{key}/print.pdf")

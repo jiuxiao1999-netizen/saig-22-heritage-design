@@ -51,7 +51,7 @@ function render(data) {
     const path=patterns(pattern)
     return `<article class="art sheet">
       <button type="button" data-art="${i}">
-        <span class="print"><img src="${path}/preview.png" alt="${esc(p.theme_name+' · '+name)}"><span class="tick">${icon('check')}</span></span>
+        <span class="print"><img src="${path}/thumb.jpg" alt="${esc(p.theme_name+' · '+name)}"><span class="tick">${icon('check')}</span></span>
         <strong>${esc(name)}</strong><span class="description">${esc(pattern.description)}</span>
       </button>
       <div class="actions">${download(path+'/preview.png','高清 PNG')}${download(path+'/bundle.zip','印刷包 ZIP')}</div>
@@ -68,7 +68,9 @@ function select(index) {
   $('#proof').hidden=false
   proof()
 }
+let proofRevision=0
 function proof() {
+  const current=++proofRevision
   press('product',product)
   const name=products[product]
   const spec=selected.print_specs[product]
@@ -87,7 +89,22 @@ function proof() {
   guide.setAttribute('aria-checked',!mockup && guided)
   guide.textContent=mockup?'显示辅助线':guided?'显示辅助线':'纯净打样稿'
   $('.legend').style.visibility=!mockup && guided?'visible':'hidden'
-  $('#sample').src=mockup ? base+'/mockup.png' : base+'/preview.png?guides='+Number(guided)
+  $('#sample').src=mockup ? base+'/sample.jpg' : base+'/screen.jpg?guides='+Number(guided)
+  const photo=$('#photo')
+  photo.hidden=!mockup
+  if (mockup) {
+    photo.textContent='正在用 Nano Banana 3 渲染商业实拍效果图…'
+    api(base.slice(7)+'/render',{}).then(result=>{
+      if(current!==proofRevision) return
+      if(!result.ready) throw Error()
+      $('#sample').src=base+'/photo.png'
+      photo.innerHTML=download(base+'/photo.png','下载 AI 实拍效果图','primary')
+    }).catch(()=>{
+      if(current!==proofRevision) return
+      photo.innerHTML='当前为本地样机 · <button type="button">重试 AI 实拍渲染</button>'
+      photo.querySelector('button').onclick=proof
+    })
+  }
   $('#sample').alt=name+' · '+selected.style_name+' · '+(mockup?'实物效果':guide.textContent)
   $('#spec').innerHTML=`<h3>${name} <small>${esc(selected.style_name)}</small></h3>
     <dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -98,7 +115,7 @@ function proof() {
 $('#mockup').onclick=()=>{ mockup=!mockup; proof() }
 guide.onclick=()=>{ guided=mockup || !guided; mockup=false; proof() }
 $('#zoom').onclick=()=>{
-  $('#viewer img').src=$('#sample').src
+  $('#viewer img').src=$('#sample').src.replace('/screen.jpg?', '/preview.png?').replace('/sample.jpg','/mockup.png')
   $('#viewer').showModal()
 }
 $('#gallery').onclick=event=>{
@@ -147,6 +164,8 @@ form.onsubmit=async event=>{
     const data=await api('/projects/generate',{theme_name:name,theme_key:activeKey,palette,style_note:form.style_note.value.trim() || null})
     if (current!==revision) return
     render(data)
+    const count=data.sources.filter(s=>s.source_origin.includes('实时生成')).length
+    $('#galleryInfo').textContent=count===3?'Nano Banana 3 · 已生成 3 套':('实时生成 '+count+' 套 · 本地回退 '+(3-count)+' 套')
     if (matchMedia('(max-width: 800px)').matches) $('.controls').open=false
     $('#projectName').scrollIntoView({block:'nearest'})
   } catch (error) {

@@ -25,7 +25,7 @@ def app_dir(tmp_path, monkeypatch):
 def test_seeds_persistence_and_generation(app_dir):
     with TestClient(create_app()) as c:
         status = c.get(API + "/health").json()
-        assert status["version"] == "1.0.0" and status["db_ready"] and status["project_count"] == 3
+        assert status["version"] == "1.1.0" and status["db_ready"] and status["project_count"] == 3
         presets = c.get(API + "/presets").json()
         assert [p["theme_name"] for p in presets["themes"]] == ["黎黄陂路", "巴公房子", "江汉关"]
         rows = c.get(API + "/projects").json()
@@ -96,7 +96,7 @@ def test_register_formats_and_pagination(app_dir):
         assert len(rows) == 10 and all(len(row) == 7 for row in rows)
         assert rows[-1][1:4] == ["街角图案3", "纹样", "个人绘制 | 来源说明"]
         md = c.get(url + "/export.md").text
-        assert "个人绘制 \\| 来源说明" in md and "街角图案3" in md and "AI 辅助生成" in md
+        assert "个人绘制 \\| 来源说明" in md and "街角图案3" in md and "AI 生成" in md
         pdf = c.get(url + "/export.pdf").content
         assert pdf.startswith(b"%PDF-1.") and pdf.endswith(b"%%EOF\n")
         assert len(re.findall(rb"/Type /Page ", pdf)) >= 2 and b"/Subtype /Image" not in pdf

@@ -42,7 +42,7 @@ export function message(error, target=$('#warning')) {
 export async function api(path, data) {
   const response = await fetch('/api/v1'+path, {
     ...(data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {}),
-    signal:AbortSignal.timeout(30000)
+    signal:AbortSignal.timeout(50000)
   })
   const result = await response.json().catch(()=>({}))
   if (!response.ok) {
@@ -78,6 +78,6 @@ theme.onclick = () => {
 }
 api('/health').then(result=>{
   if (result.status!=='ok' || !result.db_ready) throw Error()
-  $('#health').textContent='服务在线'
+  $('#health').textContent=result.ai_ready?'Nano Banana 3 · 实时生图就绪':'离线精选引擎'
   $('#health').className='badge'
 }).catch(()=>$('#health').textContent='服务离线')

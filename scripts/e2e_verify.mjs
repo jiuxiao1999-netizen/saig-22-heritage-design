@@ -133,7 +133,7 @@ async function verify(chrome,mobile) {
     for (const state of [0,1]) {
       await $('#guides').click()
       await validate()
-      assert((await $('#sample').getAttribute('src')).endsWith('/'+key+'/preview.png?guides='+state))
+      assert((await $('#sample').getAttribute('src')).endsWith('/'+key+'/screen.jpg?guides='+state))
       if (!state) assert(!guided.equals(await $('#sample').screenshot()),'辅助线未变化')
     }
     await $('#mockup').click()

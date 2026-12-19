@@ -1,5 +1,6 @@
 """Hankow print series. The architectural plates occupy an 800 × 500 design grid."""
 
+import base64
 import math
 import random
 from functools import lru_cache
@@ -8,8 +9,9 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 import resvg_py
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, PngImagePlugin
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps, PngImagePlugin
 
+from . import ai_image
 from .config import LABEL, LICENSES, PALETTES, PRODUCTS, px
 from .seed_data import PRESETS
 
@@ -521,8 +523,9 @@ def badge(image, margin):
     )
     d = ImageDraw.Draw(glass)
     d.text((crop.width / 2, fs), LABEL, font=font(fs), anchor="mm", fill="#243531")
-    mask = Image.new("L", crop.size)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, crop.width - 1, crop.height - 1), fs, 255)
+    mask = Image.new("L", (crop.width * 2, crop.height * 2))
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, mask.width - 1, mask.height - 1), fs * 2, 255)
+    mask = mask.resize(crop.size, Image.Resampling.LANCZOS)
     image.paste(glass, box, mask)
 
 
@@ -533,6 +536,25 @@ def render(project, style, key=None, svg=False):
         margin = px(spec["bleed_mm"] + spec["safe_mm"])
     else:
         width, height, margin = 1800, 1240, 84
+    path = ai_image.source(project, style)
+    if path:
+        with Image.open(path) as raw:
+            original = raw.convert("RGB")
+        size = (width, height)
+        if key == "tote_bag":
+            image = ImageOps.fit(original, size).filter(ImageFilter.GaussianBlur(width / 24))
+            image = Image.blend(image, Image.new("RGB", size, "#fff4df"), .75)
+            inset = ImageOps.contain(original, (width - 2 * margin, height - 2 * margin), Image.Resampling.LANCZOS)
+            image.paste(inset, ((width - inset.width)//2, (height - inset.height)//2))
+        else:
+            image = ImageOps.fit(original, size, Image.Resampling.LANCZOS)
+        badge(image, margin)
+        if svg:
+            encoded = base64.b64encode(png(image, project)).decode()
+            return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}">'
+                    f'<title>{escape(project["theme_name"])} · {LABEL}</title>'
+                    f'<image width="{width}" height="{height}" href="data:image/png;base64,{encoded}"/></svg>').encode()
+        return image
     art, texts = compose(project, style, width, height, margin)
     ratio = width / 1200
     if svg:

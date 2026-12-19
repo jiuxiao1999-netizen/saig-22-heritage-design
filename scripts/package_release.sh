@@ -6,10 +6,10 @@ from pathlib import Path
 import re, zipfile
 
 base = Path('deliverables')
-archive = base/'SAIG_22_HeritageDesign_v1.0.0.zip'
+archive = base/'SAIG_22_HeritageDesign_v1.1.0.zip'
 entries = [
     'README.md', 'CHANGELOG.md', 'requirements.txt',
-    'backend/__init__.py', 'backend/config.py', 'backend/db.py',
+    'backend/ai_image.py', 'tests/conftest.py', 'tests/test_image.py', 'backend/__init__.py', 'backend/config.py', 'backend/db.py',
     'backend/redline.py', 'backend/artwork.py', 'backend/prepress.py',
     'backend/provenance.py', 'backend/seed_data.py', 'backend/main.py',
     'frontend/index.html', 'frontend/provenance.html', 'frontend/history.html',
@@ -22,7 +22,10 @@ entries = [
     'deliverables/SAIG_22_一页交付说明.pdf',
 ] + ['deliverables/screenshots/'+stem+'.png' for stem in (
     '01-studio-light','02-studio-dark','03-prepress-bleed',
-    '04-provenance','05-mobile-studio','06-history')]
+    '04-provenance','05-mobile-studio','06-history','07-postcard','08-tote','09-magnet')]
+entries += [f'backend/presets/{place}_{style}.jpg'
+            for place in ('lihuangpi','bagong','jianghanguan')
+            for style in ('linework','tile','colorblock')]
 forbidden = [
     rb'/Us' + rb'ers/', rb'-----BEGIN [A-Z ]*PRIVATE KEY-----',
     rb'(?i)(?:api[_-]?key|token|secret|password|authorization)["\x27\s]*[:=]\s*["\x27]?[^\s"\x27,}{]{8,}',

@@ -1,8 +1,12 @@
 # 墨以 · 老街文创图案设计助手
 
-SAIG #22 · T04 文化创意与内容 · 江岸区墨以文化 · v1.0.0
+SAIG #22 · T04 文化创意与内容 · 江岸区墨以文化 · v1.1.0
 
-选择一条街和一套颜色，比较三个设计方向。选中图案即可预览明信片、帆布袋和冰箱贴，核对出血线和尺寸，下载对应印刷稿。历史方案和素材表保存在本机 SQLite。运行过程不请求外部图片、字体、模型或 CDN。
+选择一条街和一套颜色，比较三个设计方向。选中图案即可预览明信片、帆布袋和冰箱贴，核对出血线和尺寸，下载对应印刷稿。历史方案和素材表保存在本机 SQLite。预置九张精选图，无需联网。实时模式会向配置的图像服务发送主题、风貌说明或选定图案，勿输入敏感信息。
+
+## 在线生图
+
+服务器通过受保护的环境变量注入 `GEMINI_API_KEY`，设置 `DEMO_FALLBACK=0`。网关地址由 `GEMINI_BASE_URL` 指定，默认使用 `https://gapi.wcy0926lzy.com`。模型由 `GEMINI_IMAGE_MODEL` 指定，默认使用 `gemini-nano-banana-3`。点击生成会并行请求三张，进入实物效果时每个图案与产品组合首次请求一张，缓存保存在项目数据目录。外部请求超时 35 秒，按客户端 IP 每分钟 6 次、全站滚动 24 小时 200 次。失败时保留本地预览。AI 实物效果是模拟照片，印刷文件独立生成，300 DPI 输出包含重采样。
 
 ## 本机启动
 
@@ -16,13 +20,13 @@ uv pip install --python backend/.venv/bin/python -r requirements.txt
 sh scripts/start.sh
 ```
 
-打开 `http://127.0.0.1:8762`，确认右上角为“服务在线”。用 Ctrl+C 停止。启动脚本默认设置 `DEMO_FALLBACK=1`。图案与导出始终由本机程序绘制，断开外网可以演示，本地后端仍需运行。默认数据库为 `data/heritage.sqlite3`，重启后保留。切换数据目录用 `HERITAGE_DATA_DIR`。请保留旧目录，勿将现场数据混入交付包。
+打开 `http://127.0.0.1:8762`，确认右上角为“离线精选引擎”或“Nano Banana 3 · 实时生图就绪”。用 Ctrl+C 停止。启动脚本默认设置 `DEMO_FALLBACK=1`。断开外网可以演示，本地后端仍需运行。默认数据库为 `data/heritage.sqlite3`，重启后保留。切换数据目录用 `HERITAGE_DATA_DIR`。请保留旧目录，勿将现场数据混入交付包。
 
 ## 使用路径
 
 1. 在文创工坊选黎黄陂路、巴公房子或江汉关。手机轻触“创作参数”展开。自定义主题可填“咸安坊”，选色盘、写风貌说明后生成。
 2. 对比版画建筑线描、几何纹样拼贴、现代色块插画。点图选中方案，在“印前打样”切换产品。用“显示辅助线”检查出血和留白，切回纯净稿或查看实物效果。下载的打样 PNG 不含辅助线。
-3. 每个方案的 ZIP 含三份 PDF、三张 PNG 和 CSV、Markdown、PDF 三种素材表。图案原始 SVG 也可按 `GET /api/v1/patterns/{pattern_id}/artwork.svg` 获取。素材来源表可补登出处并查看最近的合规审计。
+3. 每个方案的 ZIP 含三份 PDF、三张 PNG 和 CSV、Markdown、PDF 三种素材表。图案 SVG（AI 作品内嵌栅格图） 也可按 `GET /api/v1/patterns/{pattern_id}/artwork.svg` 获取。素材来源表可补登出处并查看最近的合规审计。
 4. 历史方案库按项目重开工坊或素材表。深色偏好只保存在当前浏览器。预置街区依据公开史料提炼，自定义主题依关键词组合街景意象，商用前须由设计师核对原貌与权属。
 
 |产品|成品 mm|单边出血 mm|含出血 mm|安全区 mm|300 DPI px|
@@ -58,11 +62,11 @@ node scripts/build_pdf.mjs
 sh scripts/package_release.sh
 ```
 
-默认验收地址为 `http://127.0.0.1:8763`。可用 `E2E_URL` 指定已获准写入的测试站点，例如 `https://craft.wcy0926lzy.com`。验收会在目标库新增项目、素材和拦截审计，使用虚构演示内容。六张图默认写入 `deliverables/screenshots/`。打包前确保生成了一页 A4 说明与六张截图。脚本只收明确列出的源码、测试、文档和交付物，扫描个人路径与常见凭据特征，复查 ZIP 清单和校验和。输出为 `deliverables/SAIG_22_HeritageDesign_v1.0.0.zip`。现场讲稿见 `docs/DEMO_SCRIPT_5MIN.md`。
+默认验收地址为 `http://127.0.0.1:8763`。可用 `E2E_URL` 指定已获准写入的测试站点，例如 `https://craft.wcy0926lzy.com`。验收会在目标库新增项目、素材和拦截审计，使用虚构演示内容。六张基础图默认写入 `deliverables/screenshots/`。打包前确保生成了一页 A4 说明、六张基础截图和三张实物截图。脚本只收明确列出的源码、测试、文档和交付物，扫描个人路径与常见凭据特征，复查 ZIP 清单和校验和。输出为 `deliverables/SAIG_22_HeritageDesign_v1.1.0.zip`。现场讲稿见 `docs/DEMO_SCRIPT_5MIN.md`。
 
 ## 素材与 AI 协作
 
-建筑与纹饰由项目内程序通过几何路径、排线及色块绘制。以下武汉市政府及商务局公开页面仅为史实参考，未复制网页照片。地址摘自 `backend/seed_data.py`，供离线读者自行查阅。
+精选图和在线图案由 Google Gemini Nano Banana 3 生成，离线自定义图案由本地程序绘制。以下武汉市政府及商务局公开页面仅为史实参考，未复制网页照片。地址摘自 `backend/seed_data.py`，供离线读者自行查阅。
 
 - 黎黄陂路　`https://sw.wuhan.gov.cn/xwdt/mtbd/202210/t20221004_2052136.shtml`
 - 巴公房子　`https://www.wuhan.gov.cn/sy/whyw/202205/t20220525_1976737.shtml`

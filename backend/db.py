@@ -5,7 +5,7 @@ from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from . import artwork
+from . import artwork, ai_image, provenance
 from .config import LABEL, PRODUCTS, STYLES, data_dir
 from .seed_data import PRESETS, materials
 
@@ -50,10 +50,27 @@ def init():
         c.execute("BEGIN IMMEDIATE")
         if "plate" not in {r["name"] for r in c.execute("PRAGMA table_info(patterns)")}:
             c.execute("ALTER TABLE patterns ADD COLUMN plate BLOB")
+        c.execute("UPDATE patterns SET ai_label=? WHERE ai_label<>?", (LABEL, LABEL))
         for t in PRESETS.values():
             pid = t["theme_key"]
             if not c.execute("SELECT 1 FROM projects WHERE project_id=?", (pid,)).fetchone():
                 create(c, t, pid, t["theme_name"], t["palette"], "", True)
+            else:
+                disclose(c, pid, t, True)
+
+
+def disclose(c, pid, t, preset=False):
+    project = dict(t, project_id=pid, is_preset=preset)
+    for code in STYLES:
+        path = ai_image.source(project, code)
+        if path:
+            c.execute("UPDATE material_sources SET source_origin=? WHERE project_id=? AND source_origin=?",
+                      (provenance.image_origin(path, code), pid, "墨以老街文创 · 本地程序绘制 / " + code))
+    if any(ai_image.source(project, code) for code in STYLES):
+        c.execute("UPDATE material_sources SET source_origin=? WHERE project_id=? AND category='建筑资料' AND source_origin=?",
+                  (t["source_url"] + "（建筑特征参考）", pid, t["source_url"] + "（仅参考事实，自绘轮廓）"))
+        c.execute("UPDATE material_sources SET source_origin=? WHERE project_id=? AND name='街巷装饰母纹' AND category='矢量纹样'",
+                  ("墨以工作室 · 本地备用纹样，AI 成图未直接套用", pid))
 
 
 def audit(c, pid, action, reason=None):
@@ -91,11 +108,11 @@ def create(c, t, pid, name, palette, note, preset=False):
     )
     for code, (style, title, desc) in STYLES.items():
         pat = f"{pid}-{code}"
-        project = dict(t, theme_name=name, palette=palette, style_note=note)
-        vector = artwork.render(project, code, svg=True)
+        project = dict(t, theme_name=name, palette=palette, style_note=note, project_id=pid, is_preset=preset)
+        vector = b"" if ai_image.source(project, code) else artwork.render(project, code, svg=True)
         c.execute(
             "INSERT INTO patterns VALUES(?,?,?,?,?,?,?,?)",
-            (pat, pid, code, style, name + " · " + title, desc, LABEL, zlib.compress(vector)),
+            (pat, pid, code, style, name + " · " + title, desc, LABEL, zlib.compress(vector) if vector else None),
         )
         for key, spec in PRODUCTS.items():
             c.execute(
@@ -103,6 +120,7 @@ def create(c, t, pid, name, palette, note, preset=False):
             )
     for row in materials(dict(t, theme_name=name)):
         add_source(c, pid, *row)
+    disclose(c, pid, t, preset)
     audit(c, pid, "generate")
 
 

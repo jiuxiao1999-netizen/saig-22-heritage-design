@@ -190,3 +190,6 @@ td:nth-child(4) {color:var(--muted);font-size:13px}
   .legend {gap:6px;font-size:11px}
   nav {gap:2px}
 }
+
+#featured,#photo {margin-block:10px}
+#featured[aria-pressed="true"] {background:var(--tint);color:var(--ok)}

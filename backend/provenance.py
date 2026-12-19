@@ -5,9 +5,15 @@ from html import escape
 from io import StringIO
 
 from .config import LABEL
+from .ai_image import ENGINE, PRESETS
 from .prepress import PDF, box
 
 COLUMNS = ("编号", "素材名称", "类别", "来源出处", "许可证", "历史原貌核验", "AI 标识状态")
+
+
+def image_origin(path, style):
+    mode = "预置精选" if path.parent == PRESETS else "实时生成"
+    return f"{ENGINE} · {mode} / {style}"
 
 
 def rows(sources):
